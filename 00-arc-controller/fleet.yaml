@@ -1,0 +1,16 @@
+# GitHub Actions Runner Controller (scale-set mode) + its CRDs.
+# releaseName "arc" matches the release originally installed by hand from the
+# Rancher Apps UI, so Fleet upgrades it in place instead of installing a second
+# copy. The runner scale set's controllerServiceAccount (arc-gha-rs-controller)
+# is derived from this name, so don't change it.
+labels:
+  stack: arc
+  component: controller
+
+defaultNamespace: arc-systems
+
+helm:
+  releaseName: arc
+  chart: oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set-controller
+  version: 0.15.1
+  values: {}

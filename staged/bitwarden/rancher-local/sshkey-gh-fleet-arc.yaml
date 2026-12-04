@@ -1,0 +1,47 @@
+# STAGED for fleet-external-secrets: copy to that repo as
+# gitrepos/sshkey-gh-fleet-arc.yaml. Doesn't need a new machine account: it runs
+# on the Rancher local cluster, which already reads the k8s-rancher-local project.
+#
+# Apply on the Rancher local cluster AFTER gh-fleet-arc-sshkey exists:
+#   kubectl --kubeconfig ~/.kube/local.yaml apply -f gitrepos/sshkey-gh-fleet-arc.yaml
+#
+# GitRepo SSH deploy key sourced from the k8s-rancher-local Bitwarden project.
+# Used by the arc GitRepo (fleet-default).
+# Not deployed by Fleet: Fleet needs these keys to clone its repos.
+#
+# creationPolicy Orphan + deletionPolicy Retain: ESO adopts the existing
+# Secret in place, and deleting the ExternalSecret never deletes a key a
+# GitRepo still needs.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: gh-fleet-arc-sshkey
+  namespace: fleet-default
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: gh-fleet-arc-sshkey
+    creationPolicy: Orphan
+    deletionPolicy: Retain
+    template:
+      type: kubernetes.io/ssh-auth
+      data:
+        ssh-privatekey: |
+          {{ .privateKey | trim }}
+        ssh-publickey: |
+          {{ .publicKey | trim }}
+        known_hosts: |
+          {{ .knownHosts | trim }}
+  data:
+    - secretKey: privateKey
+      remoteRef:
+        key: 00000000-0000-0000-0000-000000000000   # REPLACE: gh-fleet-arc-sshkey
+    - secretKey: publicKey
+      remoteRef:
+        key: 00000000-0000-0000-0000-000000000000   # REPLACE: gh-fleet-arc-sshkey-pub
+    - secretKey: knownHosts
+      remoteRef:
+        key: 2c103d1e-569f-4a9c-8575-b4fd002e1df7   # gh-known-hosts (shared, already exists)

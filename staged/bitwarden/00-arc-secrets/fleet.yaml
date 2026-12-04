@@ -1,0 +1,19 @@
+# STAGED: not deployed. Not in gitrepo.yaml's paths, and lives under staged/.
+# Activation steps: staged/bitwarden/README.md
+#
+# gh-auth for 01-homelab-runners, pulled from Bitwarden Secrets Manager
+# (project k8s-k3k-arc) via the "bitwarden" ClusterSecretStore from
+# fleet-external-secrets. A separate bundle because 01-homelab-runners is a
+# remote Helm chart.
+labels:
+  stack: arc
+  component: arc-secrets
+
+defaultNamespace: arc-runners
+
+dependsOn:
+  # ClusterSecretStore "bitwarden" from the fleet-external-secrets GitRepo
+  # (same fleet-default workspace), so the ExternalSecret CRD and store exist.
+  - selector:
+      matchLabels:
+        secrets.adams.industries/component: cluster-secret-store

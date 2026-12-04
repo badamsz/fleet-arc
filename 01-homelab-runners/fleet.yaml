@@ -1,0 +1,55 @@
+# Runner scale set "homelab-runners" for github.com/badamsz/vulndash.
+# Workflows target it with:  runs-on: homelab-runners
+#
+# The listener pod runs in the controller's namespace (arc-systems); the
+# ephemeral runner pods run here, in arc-runners.
+#
+# githubConfigSecret names an existing Secret. It's created out of band and is
+# never committed: see secrets/gh-auth.yaml.example and the README.
+labels:
+  stack: arc
+  component: homelab-runners
+
+defaultNamespace: arc-runners
+
+dependsOn:
+  - selector:
+      matchLabels:
+        stack: arc
+        component: controller
+
+helm:
+  releaseName: homelab-runners
+  chart: oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set
+  # Keep in lockstep with 00-arc-controller (ARC requires matching versions).
+  version: 0.15.1
+  values:
+    githubConfigUrl: https://github.com/badamsz/vulndash
+    githubConfigSecret: gh-auth
+    runnerScaleSetName: homelab-runners
+
+    minRunners: 0
+    maxRunners: 6
+
+    # Must match the controller release (00-arc-controller, releaseName "arc").
+    controllerServiceAccount:
+      name: arc-gha-rs-controller
+      namespace: arc-systems
+
+    # Docker-in-Docker sidecar (privileged) so jobs can run `docker build`.
+    containerMode:
+      type: dind
+
+    template:
+      spec:
+        containers:
+          - name: runner
+            image: ghcr.io/actions/actions-runner:latest
+            command: ["/home/runner/run.sh"]
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1Gi
+              limits:
+                cpu: "2"
+                memory: 4Gi

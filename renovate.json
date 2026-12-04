@@ -1,0 +1,15 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "America/New_York",
+  "schedule": ["* 0-6 * * 6"],
+  "minimumReleaseAge": "3 days",
+  "labels": ["renovate"],
+  "packageRules": [
+    {
+      "description": "ARC controller and scale-set charts must be the same version, so bump them together",
+      "matchPackageNames": ["/gha-runner-scale-set/"],
+      "groupName": "actions-runner-controller"
+    }
+  ]
+}

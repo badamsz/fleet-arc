@@ -1,0 +1,22 @@
+# Apply on the Rancher (local) cluster:
+#   kubectl --kubeconfig ~/.kube/local.yaml apply -f gitrepo.yaml
+# or create the same thing in
+# Rancher UI -> Continuous Delivery -> Git Repos (workspace: fleet-default).
+apiVersion: fleet.cattle.io/v1alpha1
+kind: GitRepo
+metadata:
+  name: arc
+  namespace: fleet-default
+spec:
+  repo: git@github.com:badamsz/fleet-arc.git
+  branch: main
+  paths:
+    - 00-arc-controller
+    - 01-homelab-runners
+  clientSecretName: gh-fleet-arc-sshkey
+  targets:
+    - clusterName: arc                      # Fleet Cluster name of the imported k3k cluster
+    - name: arc-vcluster
+      clusterSelector:
+        matchLabels:
+          app.adams.industries/arc: "true"  # label the imported k3k cluster with this

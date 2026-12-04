@@ -1,0 +1,9 @@
+# Fleet deploy key (private half). Only fleet-arc.pub is committed.
+fleet-arc
+
+# Filled-in copies of secrets/*.example. Never commit these.
+secrets/*
+!secrets/*.example
+*.secret.yaml
+
+.DS_Store
