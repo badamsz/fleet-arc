@@ -44,7 +44,11 @@ helm:
       spec:
         containers:
           - name: runner
-            image: ghcr.io/actions/actions-runner:latest
+            # Pinned; Renovate bumps it (regex manager in renovate.json). GitHub
+            # stops assigning jobs to runners with self-update disabled (as
+            # ARC's are) ~30 days after a newer runner release, so don't sit
+            # on these PRs. Also used by the chart's init-dind-externals.
+            image: ghcr.io/actions/actions-runner:2.338.2
             command: ["/home/runner/run.sh"]
             resources:
               requests:

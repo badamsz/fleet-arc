@@ -11,7 +11,13 @@ on the `arc` k3k virtual cluster, deployed by Rancher Continuous Delivery (Fleet
 `01-homelab-runners` `dependsOn` `00-arc-controller`. Use the runners from a workflow with
 `runs-on: homelab-runners`.
 
-The two chart versions **must match**. Renovate groups them into one PR.
+The two chart versions **must match**. Renovate groups them into one PR, labelled `read-release-notes`.
+
+Renovate runs on Saturday mornings with a 3-day minimum release age:
+
+- **Charts:** the built-in `fleet` manager reads the `oci://` charts directly.
+- **Runner image:** a regex manager finds it in `helm.values`, and minor and patch bumps automerge.
+- **`staged/`:** ignored.
 
 ## Secrets
 
@@ -107,6 +113,37 @@ diffing against `helm get manifest` on the live cluster:
   pod once (in-flight jobs are unaffected). `listenerConfig.scaler.burst` goes back to the chart default
   (100); the Rancher UI form had set it to `null`.
 
+That render check didn't catch a **field-ownership conflict**, which blocked the first sync (2026-12-04):
+
+```text
+failed deploying bundle: conflict occurred while applying object arc-systems/arc-gha-rs-controller
+apps/v1, Kind=Deployment: Apply failed with 1 conflict: conflict with "helm":
+.spec.template.spec.containers[name="manager"].env[name="CONTROLLER_MANAGER_POD_NAMESPACE"].valueFrom.fieldRef
+```
+
+- **Why:** both Rancher's install and Fleet's upgrade use server-side apply, but as different field
+  managers (`helm` vs `fleetagent`). `valueFrom.fieldRef` is an *atomic* field. The chart sets only
+  `fieldPath`, and the API server defaults `apiVersion: v1`, so Fleet's applied value differs from the
+  stored one, and a field owned by another manager conflicts. It doesn't fix itself: the agent retries
+  every minute and leaves a `failed` Helm revision each time. The live workloads stay untouched.
+- **Fix:** transfer ownership from `helm` to `fleetagent` on each object Fleet hasn't applied yet
+  (`managedFields` only, no spec change, no pod restart). Fleet's next retry then succeeds:
+
+  ```bash
+  kubectl -n <ns> get <kind>/<name> -o json --show-managed-fields \
+    | jq -c '{metadata:{managedFields:(.metadata.managedFields | map(if .manager=="helm" then .manager="fleetagent" else . end))}}' \
+    | kubectl -n <ns> patch <kind>/<name> --type=merge --patch-file=/dev/stdin
+  ```
+
+  Here that was the controller Deployment and the runner set's ServiceAccount, Role, RoleBinding and
+  AutoscalingRunnerSet. Objects Fleet had already applied to (they carry a `fleetagent` entry) need
+  nothing. To find candidates when adopting another hand-installed release:
+  `helm get manifest <rel> -n <ns> | kubectl get -f - -o json --show-managed-fields | jq -r '.items[] | select([.metadata.managedFields[]?.manager] | index("helm")) | "\(.kind)/\(.metadata.name)"'`.
+- Avoid `helm.force` for this. It replaces resources (meant for immutable-field changes) rather than
+  resolving ownership.
+
+This only matters once, at adoption. After that, Fleet owns the fields and upgrades apply cleanly.
+
 After the first sync, the old Rancher "App" entries show the new Fleet-managed revisions. Don't edit or
 upgrade them from the Apps UI any more, because Fleet will revert the change.
 
@@ -126,8 +163,14 @@ On the Rancher cluster: `kubectl --kubeconfig ~/.kube/local.yaml -n fleet-defaul
 
 - **k3k shared mode:** runner pods are scheduled onto the Harvester host nodes. The dind sidecar is
   `privileged`, so the host namespace that k3k syncs into must allow privileged pods.
-- **Runner image** is `ghcr.io/actions/actions-runner:latest` (as originally deployed). Pin a tag if you
-  want reproducible runners and Renovate bumps.
+- **Runner image** is pinned (`ghcr.io/actions/actions-runner:2.338.2`, which was `latest` when pinned).
+  Renovate bumps it through a regex manager, because the `fleet` manager only reads chart references,
+  not `helm.values`. Minor and patch bumps automerge: GitHub stops assigning jobs to runners with
+  self-update disabled (as ARC's are) about 30 days after a newer runner release, so they can't wait on
+  a human.
+- **`docker:dind` is not pinned.** The chart hard-codes it when `containerMode.type: dind`. Pinning it
+  means dropping `containerMode` and writing out the dind pod template in full (see the chart's
+  `values.yaml`, `template.spec` comments).
 - **Upgrading ARC:** bump both `version`s together. ARC CRDs live in the controller chart, and Helm doesn't
   upgrade CRDs. For releases with CRD changes, follow the upstream upgrade notes (uninstall runner sets,
   then the controller, then reinstall).
