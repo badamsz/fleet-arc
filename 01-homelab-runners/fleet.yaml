@@ -44,11 +44,12 @@ helm:
       spec:
         containers:
           - name: runner
-            # Pinned; Renovate bumps it (regex manager in renovate.json). GitHub
-            # stops assigning jobs to runners with self-update disabled (as
-            # ARC's are) ~30 days after a newer runner release, so don't sit
-            # on these PRs. Also used by the chart's init-dind-externals.
-            image: ghcr.io/actions/actions-runner:2.338.2
+            # Deliberately unpinned: ARC runners don't self-update, and GitHub
+            # stops assigning jobs to them ~30 days after a newer runner release,
+            # so `latest` keeps them current without depending on Renovate.
+            # Rollback: pin a known-good tag here. Renovate's rule for this image
+            # is disabled (renovate.json). Also used by init-dind-externals.
+            image: ghcr.io/actions/actions-runner:latest
             command: ["/home/runner/run.sh"]
             resources:
               requests:

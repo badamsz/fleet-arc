@@ -39,19 +39,14 @@
       ]
     },
     {
-      "description": "Runner image: GitHub stops assigning jobs to non-self-updating runners ~30 days after a newer release, so keep up automatically. Weekly schedule + 3-day minimumReleaseAge still apply; the repo has no CI, hence ignoreTests.",
+      "description": "Runner image deliberately tracks `latest` (see 01-homelab-runners/fleet.yaml): non-self-updating runners stop getting jobs ~30 days after a newer release, so it must not depend on PRs being merged. Set enabled: true (and pin a tag) to manage it here instead.",
       "matchDatasources": [
         "docker"
       ],
       "matchPackageNames": [
         "ghcr.io/actions/actions-runner"
       ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "automerge": true,
-      "ignoreTests": true
+      "enabled": false
     }
   ]
 }

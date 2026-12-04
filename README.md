@@ -16,7 +16,8 @@ The two chart versions **must match**. Renovate groups them into one PR, labelle
 Renovate runs on Saturday mornings with a 3-day minimum release age:
 
 - **Charts:** the built-in `fleet` manager reads the `oci://` charts directly.
-- **Runner image:** a regex manager finds it in `helm.values`, and minor and patch bumps automerge.
+- **Images in `helm.values`:** a regex manager finds them. The runner image's rule is disabled, because it
+  deliberately tracks `latest`.
 - **`staged/`:** ignored.
 
 ## Secrets
@@ -163,11 +164,14 @@ On the Rancher cluster: `kubectl --kubeconfig ~/.kube/local.yaml -n fleet-defaul
 
 - **k3k shared mode:** runner pods are scheduled onto the Harvester host nodes. The dind sidecar is
   `privileged`, so the host namespace that k3k syncs into must allow privileged pods.
-- **Runner image** is pinned (`ghcr.io/actions/actions-runner:2.338.2`, which was `latest` when pinned).
-  Renovate bumps it through a regex manager, because the `fleet` manager only reads chart references,
-  not `helm.values`. Minor and patch bumps automerge: GitHub stops assigning jobs to runners with
-  self-update disabled (as ARC's are) about 30 days after a newer runner release, so they can't wait on
-  a human.
+- **Runner image** tracks `ghcr.io/actions/actions-runner:latest` on purpose. ARC runners don't update
+  themselves, and GitHub stops assigning jobs to such runners about 30 days after a newer runner release.
+  With `latest`, every new runner pod starts on the current version without waiting for a Renovate PR.
+  - **Trade-offs:** a bad runner release reaches the next job straight away, and git doesn't record which
+    version is running (check a runner pod). `:latest` also defaults to `imagePullPolicy: Always`, so each
+    runner pod checks ghcr.io when it starts.
+  - **Rollback:** pin a known-good tag in `01-homelab-runners/fleet.yaml`. To manage it with Renovate
+    instead, pin a tag and set `enabled: true` on the runner rule in `renovate.json`.
 - **`docker:dind` is not pinned.** The chart hard-codes it when `containerMode.type: dind`. Pinning it
   means dropping `containerMode` and writing out the dind pod template in full (see the chart's
   `values.yaml`, `template.spec` comments).
