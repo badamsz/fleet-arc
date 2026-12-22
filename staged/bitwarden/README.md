@@ -10,7 +10,7 @@ managed by hand from `secrets/gh-auth.yaml.example`.
 
 ## Deploy key → Bitwarden (can be done any time)
 
-1. In the `k8s-rancher-local` project, create `gh-fleet-arc-sshkey` (the PEM private key) and
+1. In the `k8s-rancher` project, create `gh-fleet-arc-sshkey` (the PEM private key) and
    `gh-fleet-arc-sshkey-pub`. `gh-known-hosts` already exists.
 2. Put their UUIDs into `rancher-local/sshkey-gh-fleet-arc.yaml`, move it to fleet-external-secrets as
    `gitrepos/sshkey-gh-fleet-arc.yaml`, list it in that repo's README, and apply it on Rancher.

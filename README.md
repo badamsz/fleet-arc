@@ -87,7 +87,7 @@ kubectl --kubeconfig ~/.kube/local.yaml -n fleet-default create secret generic g
 ```
 
 `known_hosts` is required: Fleet enforces strict host-key checking by default (v0.13+). Store the key
-in the `k8s-rancher-local` Bitwarden project and add a `gitrepos/sshkey-gh-fleet-arc.yaml` to
+in the `k8s-rancher` Bitwarden project and add a `gitrepos/sshkey-gh-fleet-arc.yaml` to
 fleet-external-secrets, like the other repos. Then delete the local private key.
 
 ### 2. Label the cluster and apply the GitRepo
