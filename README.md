@@ -57,12 +57,12 @@ shows both formats.
 
 The other fleet repos pull secrets from Bitwarden through
 [fleet-external-secrets](https://github.com/badamsz/fleet-external-secrets). The ExternalSecrets for
-this repo are written but **staged** under `staged/bitwarden/`, not deployed: there's no free Bitwarden
-machine-account slot for a `k8s-k3k-arc` account yet. Activation steps are in
+this repo are written but **staged** under `staged/bitwarden/`, not deployed yet. They need a dedicated
+`k8s-k3k-arc` machine account; merging the other clusters into `ESO-Lab` makes room for it. Activation steps are in
 [`staged/bitwarden/README.md`](staged/bitwarden/README.md).
 
-The deploy-key ExternalSecret (`staged/bitwarden/rancher-local/`) runs on the Rancher cluster's
-existing machine account, so it can go into fleet-external-secrets whenever you like.
+The deploy-key ExternalSecret (`staged/bitwarden/rancher-local/`) runs on the Rancher cluster,
+which uses the existing `ESO-Lab` machine account, so it can go into fleet-external-secrets whenever you like.
 
 ## Register with Fleet
 

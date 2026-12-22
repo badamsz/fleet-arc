@@ -5,8 +5,8 @@ managed by hand from `secrets/gh-auth.yaml.example`.
 
 | File | Runs on | Needs a new Bitwarden machine account? |
 | --- | --- | --- |
-| `00-arc-secrets/` | arc (Fleet bundle) | **Yes**: one for `k8s-k3k-arc` (blocked: no free slots) |
-| `rancher-local/sshkey-gh-fleet-arc.yaml` | Rancher local (applied by hand) | No: uses the existing `k8s-rancher-local` account |
+| `00-arc-secrets/` | arc (Fleet bundle) | **Yes**: one for `k8s-k3k-arc` (slots free up once the old Rancher and Authentik accounts are deleted) |
+| `rancher-local/sshkey-gh-fleet-arc.yaml` | Rancher local (applied by hand) | No: uses the existing `ESO-Lab` account |
 
 ## Deploy key → Bitwarden (can be done any time)
 
@@ -15,7 +15,7 @@ managed by hand from `secrets/gh-auth.yaml.example`.
 2. Put their UUIDs into `rancher-local/sshkey-gh-fleet-arc.yaml`, move it to fleet-external-secrets as
    `gitrepos/sshkey-gh-fleet-arc.yaml`, list it in that repo's README, and apply it on Rancher.
 
-## gh-auth → Bitwarden (once a machine account slot is free)
+## gh-auth → Bitwarden (needs its own machine account)
 
 1. **Bitwarden:** create project `k8s-k3k-arc` and store the PAT as `gh-auth-github-token`, or the App
    fields as `gh-auth-github-app-id`, `gh-auth-github-app-installation-id` and
@@ -52,10 +52,9 @@ managed by hand from `secrets/gh-auth.yaml.example`.
    the runners don't notice. Then delete `secrets/gh-auth.yaml.example` and its README section, or keep
    it as break-glass.
 
-### Stopgap without a new slot (not recommended)
+### Don't put arc on `ESO-Lab`
 
-You could give an existing machine account, such as `k8s-k3k-authentik`'s, Read on `k8s-k3k-arc` and
-reuse its token on arc. But the `bitwarden` store is scoped to one `projectID`, and that token could
-then read authentik's project from the arc cluster, and arc's project from authentik. One account per
-cluster keeps a compromised runner from reaching authentik's secrets. Runners execute arbitrary workflow
-code, so this matters here.
+Harvester, Rancher and Authentik share the `ESO-Lab` machine account, but arc shouldn't join them.
+The store's `projectID` doesn't restrict the token, so an `ESO-Lab` token on arc could read all of
+their projects. Runners execute arbitrary workflow code, so arc needs its own account with Read on
+`k8s-k3k-arc` only.
